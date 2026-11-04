@@ -63,7 +63,7 @@ For multi-step tasks, state a brief plan:
 ## Repository purpose
 
 TYPO3 v13.4/v14.3 extension (`type: typo3-cms-extension`): collection of useful Fluid
-ViewHelpers shared by other psbits extensions (Fluid namespace `viewHelpers`,
+ViewHelpers shared by other PSBits extensions (Fluid namespace `viewHelpers`,
 `PSBits/ViewHelpers/ViewHelpers`). PHP namespace: `PSBits\ViewHelpers\`.
 
 ## Key locations
