@@ -12,45 +12,21 @@ declare(strict_types=1);
 namespace PSBits\ViewHelpers\Tests\Unit\ViewHelpers;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\ExpectationFailedException;
 use PSBits\ViewHelpers\ViewHelpers\LoopViewHelper;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContext;
 use TYPO3Fluid\Fluid\Core\Variables\StandardVariableProvider;
 
-/**
- * Class LoopViewHelperTest
- *
- * @package PSBits\ViewHelpers\Tests\Unit\ViewHelpers
- */
+use function array_map;
+
 class LoopViewHelperTest extends UnitTestCase
 {
     private StandardVariableProvider $provider;
 
-    #[Test]
-    public function theChildrenAreRenderedOncePerIteration(): void
-    {
-        [$viewHelper] = $this->createViewHelper();
-        $this->setArguments($viewHelper, [
-            'iterations' => 3,
-        ]);
-
-        self::assertSame('1-0;2-1;3-2;', $viewHelper->render());
-    }
-
-    #[Test]
-    public function theLoopVariablesAreRemovedAgainAfterRendering(): void
-    {
-        [$viewHelper] = $this->createViewHelper();
-        $this->setArguments($viewHelper, [
-            'iterations' => 2,
-        ]);
-
-        $viewHelper->render();
-
-        self::assertFalse($this->provider->exists('cycle'));
-        self::assertFalse($this->provider->exists('index'));
-    }
-
+    /**
+     * @throws ExpectationFailedException
+     */
     #[Test]
     public function customVariableNamesAreUsed(): void
     {
@@ -64,6 +40,9 @@ class LoopViewHelperTest extends UnitTestCase
         self::assertSame('1-0;2-1;', $viewHelper->render());
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     #[Test]
     public function existingVariablesAreBackedUpAndRestored(): void
     {
@@ -80,6 +59,23 @@ class LoopViewHelperTest extends UnitTestCase
         self::assertSame('preset-index', $this->provider->get('index'));
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    public function theChildrenAreRenderedOncePerIteration(): void
+    {
+        [$viewHelper] = $this->createViewHelper();
+        $this->setArguments($viewHelper, [
+            'iterations' => 3,
+        ]);
+
+        self::assertSame('1-0;2-1;3-2;', $viewHelper->render());
+    }
+
+    /**
+     * @throws ExpectationFailedException
+     */
     #[Test]
     public function theDefaultVariableNamesAreCycleAndIndex(): void
     {
@@ -92,18 +88,20 @@ class LoopViewHelperTest extends UnitTestCase
     }
 
     /**
-     * prepareArguments() returns ArgumentDefinition objects, not values, so the defaults have
-     * to be unwrapped the way ViewHelperNode::evaluate() does before render() is called.
-     *
-     * @param array<string, mixed> $arguments
+     * @throws ExpectationFailedException
      */
-    private function setArguments(LoopViewHelper $viewHelper, array $arguments): void
+    #[Test]
+    public function theLoopVariablesAreRemovedAgainAfterRendering(): void
     {
-        $defaults = array_map(
-            static fn($definition) => $definition->getDefaultValue(),
-            $viewHelper->prepareArguments()
-        );
-        $viewHelper->setArguments($arguments + $defaults);
+        [$viewHelper] = $this->createViewHelper();
+        $this->setArguments($viewHelper, [
+            'iterations' => 2,
+        ]);
+
+        $viewHelper->render();
+
+        self::assertFalse($this->provider->exists('cycle'));
+        self::assertFalse($this->provider->exists('index'));
     }
 
     /**
@@ -122,6 +120,24 @@ class LoopViewHelperTest extends UnitTestCase
         });
         $viewHelper->initializeArguments();
 
-        return [$viewHelper, $this->provider];
+        return [
+            $viewHelper,
+            $this->provider,
+        ];
+    }
+
+    /**
+     * prepareArguments() returns ArgumentDefinition objects, not values, so the defaults have
+     * to be unwrapped the way ViewHelperNode::evaluate() does before render() is called.
+     *
+     * @param array<string, mixed> $arguments
+     */
+    private function setArguments(LoopViewHelper $viewHelper, array $arguments): void
+    {
+        $defaults = array_map(
+            static fn($definition) => $definition->getDefaultValue(),
+            $viewHelper->prepareArguments(),
+        );
+        $viewHelper->setArguments($arguments + $defaults);
     }
 }

@@ -20,13 +20,11 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
+use function method_exists;
+
 /**
- * Class ExtensionLoadedViewHelperTest
- *
  * Checks the extension state of the booted test instance, so it runs as a
  * functional test: the unit level has no PackageManager.
- *
- * @package PSBits\ViewHelpers\Tests\Functional\ViewHelpers\Condition
  */
 class ExtensionLoadedViewHelperTest extends FunctionalTestCase
 {
@@ -42,15 +40,15 @@ class ExtensionLoadedViewHelperTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function theOwnExtensionIsDetectedAsLoaded(): void
-    {
-        self::assertSame('rendered', $this->render('ViewHelpers'));
-    }
-
-    #[Test]
     public function anUnloadedExtensionRendersNothing(): void
     {
         self::assertSame('', $this->render('ViewHelpersDoesNotExist'));
+    }
+
+    #[Test]
+    public function theOwnExtensionIsDetectedAsLoaded(): void
+    {
+        self::assertSame('rendered', $this->render('ViewHelpers'));
     }
 
     private function render(string $extensionKey): string
@@ -64,7 +62,7 @@ class ExtensionLoadedViewHelperTest extends FunctionalTestCase
             [
                 'HTTP_HOST'   => 'example.com',
                 'REQUEST_URI' => '/',
-            ]
+            ],
         );
         $request = $request
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);

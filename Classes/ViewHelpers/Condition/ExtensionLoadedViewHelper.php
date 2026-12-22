@@ -15,11 +15,6 @@ use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
-/**
- * Class ExtensionLoadedViewHelper
- *
- * @package PSBits\ViewHelpers\ViewHelpers\Conditions
- */
 class ExtensionLoadedViewHelper extends AbstractViewHelper
 {
     protected $escapeOutput = false;
@@ -33,7 +28,7 @@ class ExtensionLoadedViewHelper extends AbstractViewHelper
     public function render(): string
     {
         if (ExtensionManagementUtility::isLoaded(
-            GeneralUtility::camelCaseToLowerCaseUnderscored($this->arguments['extensionKey'])
+            GeneralUtility::camelCaseToLowerCaseUnderscored($this->arguments['extensionKey']),
         )) {
             return $this->renderChildren();
         }

@@ -11,7 +11,11 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\Tests\Unit\ViewHelpers\Content;
 
+use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use PSBits\ViewHelpers\ViewHelpers\Content\RenderViewHelper;
 use ReflectionMethod;
 use RuntimeException;
@@ -22,45 +26,125 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
 
 /**
- * Class RenderViewHelperTest
- *
  * The ViewHelper's uid collection logic; the actual record rendering is
  * covered by the functional RenderViewHelperTest.
- *
- * @package PSBits\ViewHelpers\Tests\Unit\ViewHelpers\Content
  */
 class RenderViewHelperTest extends UnitTestCase
 {
-    #[Test]
-    public function anIntegerIsCollected(): void
-    {
-        self::assertSame([5], $this->collectUids(5));
-    }
-
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function aCommaSeparatedListIsExploded(): void
     {
-        self::assertSame([1, 2, 3], $this->collectUids('1,2,3'));
+        self::assertSame([
+            1,
+            2,
+            3,
+        ], $this->collectUids('1,2,3'));
     }
 
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
+    #[Test]
+    public function aForeignArrayEntryRaisesAnException(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1651223524);
+
+        $this->collectUids([
+            1,
+            'not-a-uid',
+        ]);
+    }
+
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
+    #[Test]
+    public function anArrayMayMixEntitiesAndUids(): void
+    {
+        self::assertSame(
+            [
+                2,
+                1,
+            ],
+            $this->collectUids([
+                $this->entityWithUid(2),
+                1,
+            ]),
+        );
+    }
+
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
+    #[Test]
+    public function anArrayOfUidsIsCollected(): void
+    {
+        self::assertSame([
+            1,
+            2,
+        ], $this->collectUids([
+            1,
+            2,
+        ]));
+    }
+
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function anEmptyListYieldsNoUids(): void
     {
         self::assertSame([], $this->collectUids(''));
     }
 
-    #[Test]
-    public function anArrayOfUidsIsCollected(): void
-    {
-        self::assertSame([1, 2], $this->collectUids([1, 2]));
-    }
-
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function anEntityIsCollectedByItsUid(): void
     {
         self::assertSame([7], $this->collectUids($this->entityWithUid(7)));
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
+    #[Test]
+    public function anIntegerIsCollected(): void
+    {
+        self::assertSame([5], $this->collectUids(5));
+    }
+
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function anObjectStorageIsCollectedByItsUids(): void
     {
@@ -68,21 +152,17 @@ class RenderViewHelperTest extends UnitTestCase
         $storage->attach($this->entityWithUid(1));
         $storage->attach($this->entityWithUid(2));
 
-        self::assertSame([1, 2], $this->collectUids($storage));
+        self::assertSame([
+            1,
+            2,
+        ], $this->collectUids($storage));
     }
 
-    #[Test]
-    public function anArrayMayMixEntitiesAndUids(): void
-    {
-        self::assertSame(
-            [2, 1],
-            $this->collectUids([
-                $this->entityWithUid(2),
-                1,
-            ])
-        );
-    }
-
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function aNonEntityInAnObjectStorageRaisesAnException(): void
     {
@@ -95,18 +175,11 @@ class RenderViewHelperTest extends UnitTestCase
         $this->collectUids($storage);
     }
 
-    #[Test]
-    public function aForeignArrayEntryRaisesAnException(): void
-    {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionCode(1651223524);
-
-        $this->collectUids([1, 'not-a-uid']);
-    }
-
     /**
-     * @param mixed $contentElements
      * @return list<int>
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
      */
     private function collectUids(mixed $contentElements): array
     {

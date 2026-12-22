@@ -20,15 +20,13 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
 
+use function ltrim;
+
 /**
- * Class PublicResourceWebPathViewHelperTest
- *
  * Uses the real ExtensionInformationService of the booted test instance, so
  * it runs as a functional test: the service registers the ExtensionInformation
  * classes of the loaded extensions and resolves their paths through the
  * package manager.
- *
- * @package PSBits\ViewHelpers\Tests\Functional\ViewHelpers\Extension
  */
 class PublicResourceWebPathViewHelperTest extends FunctionalTestCase
 {
@@ -38,14 +36,14 @@ class PublicResourceWebPathViewHelperTest extends FunctionalTestCase
     ];
 
     #[Test]
-    public function thePublicResourcePathOfTheGivenExtensionIsReturned(): void
+    public function anUnregisteredExtensionRaisesAnException(): void
     {
-        $path = rtrim($this->render([
-            'extensionKey' => 'view_helpers',
-        ]), '/');
+        $this->expectException(ImplementationException::class);
+        $this->expectExceptionCode(1683560687);
 
-        self::assertStringContainsString('view_helpers/Resources/Public', $path);
-        self::assertStringEndsWith('/Resources/Public', $path);
+        $this->render([
+            'extensionKey' => 'view_helpers_does_not_exist',
+        ]);
     }
 
     #[Test]
@@ -74,31 +72,33 @@ class PublicResourceWebPathViewHelperTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function anUnregisteredExtensionRaisesAnException(): void
+    public function thePublicResourcePathOfTheGivenExtensionIsReturned(): void
     {
-        $this->expectException(ImplementationException::class);
-        $this->expectExceptionCode(1683560687);
+        $path = rtrim($this->render([
+            'extensionKey' => 'view_helpers',
+        ]), '/');
 
-        $this->render([
-            'extensionKey' => 'view_helpers_does_not_exist',
-        ]);
+        self::assertStringContainsString('view_helpers/Resources/Public', $path);
+        self::assertStringEndsWith('/Resources/Public', $path);
     }
 
     /**
      * @param array<string, mixed> $arguments
-     *
      * @throws ImplementationException
      * @throws InvalidFileException
      */
     private function render(array $arguments): string
     {
         $viewHelper = new PublicResourceWebPathViewHelper(
-            GeneralUtility::makeInstance(ExtensionInformationService::class)
+            GeneralUtility::makeInstance(ExtensionInformationService::class),
         );
         $viewHelper->setRenderingContext($this->createStub(RenderingContextInterface::class));
         $viewHelper->setRenderChildrenClosure(static fn() => '');
         $viewHelper->initializeArguments();
-        $viewHelper->setArguments($arguments + ['subdirectory' => '', 'withoutLeadingSlash' => false]);
+        $viewHelper->setArguments($arguments + [
+            'subdirectory'        => '',
+            'withoutLeadingSlash' => false,
+        ]);
 
         return $viewHelper->render();
     }

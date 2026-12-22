@@ -11,41 +11,25 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\Tests\Unit\ViewHelpers\Condition;
 
+use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use PSBits\ViewHelpers\ViewHelpers\Condition\InArrayViewHelper;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
 
-/**
- * Class InArrayViewHelperTest
- *
- * @package PSBits\ViewHelpers\Tests\Unit\ViewHelpers\Condition
- */
+use function array_map;
+
 class InArrayViewHelperTest extends UnitTestCase
 {
-    #[Test]
-    public function theComparisonIsStrictByDefault(): void
-    {
-        self::assertFalse(
-            $this->render([
-                'haystack' => [1, 2, 3],
-                'needle'   => '1',
-            ])
-        );
-    }
-
-    #[Test]
-    public function aStrictMatchRendersTheChildren(): void
-    {
-        self::assertSame(
-            'found',
-            $this->render([
-                'haystack' => [1, 2, 3],
-                'needle'   => 2,
-            ], ' found ')
-        );
-    }
-
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function aNonStrictMatchLoosensTheComparison(): void
     {
@@ -53,37 +37,67 @@ class InArrayViewHelperTest extends UnitTestCase
             'found',
             $this->render(
                 [
-                    'haystack' => [1, 2, 3],
+                    'haystack' => [
+                        1,
+                        2,
+                        3,
+                    ],
                     'needle'   => '2',
                     'strict'   => false,
                 ],
-                'found'
-            )
+                'found',
+            ),
         );
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
-    public function trueIsReturnedWhenTheNeedleMatchesWithoutChildContent(): void
+    public function aStrictMatchRendersTheChildren(): void
     {
-        self::assertTrue(
+        self::assertSame(
+            'found',
             $this->render([
-                'haystack' => ['a', 'b'],
-                'needle'   => 'a',
-            ], null)
+                'haystack' => [
+                    1,
+                    2,
+                    3,
+                ],
+                'needle'   => 2,
+            ], ' found '),
         );
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function falseIsReturnedWhenTheNeedleIsNotInTheHaystack(): void
     {
         self::assertFalse(
             $this->render([
-                'haystack' => ['a', 'b'],
+                'haystack' => [
+                    'a',
+                    'b',
+                ],
                 'needle'   => 'c',
-            ], 'found')
+            ], 'found'),
         );
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function theArgumentsAreRegistered(): void
     {
@@ -96,20 +110,51 @@ class InArrayViewHelperTest extends UnitTestCase
     }
 
     /**
-     * @param array<string, mixed> $arguments
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
      */
-    private function render(array $arguments, ?string $children = ''): bool|string
+    #[Test]
+    public function theComparisonIsStrictByDefault(): void
     {
-        $viewHelper = $this->createViewHelper($children);
-        $defaults   = array_map(
-            static fn($definition) => $definition->getDefaultValue(),
-            $viewHelper->prepareArguments()
+        self::assertFalse(
+            $this->render([
+                'haystack' => [
+                    1,
+                    2,
+                    3,
+                ],
+                'needle'   => '1',
+            ]),
         );
-        $viewHelper->setArguments($arguments + $defaults);
-
-        return $viewHelper->render();
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
+    #[Test]
+    public function trueIsReturnedWhenTheNeedleMatchesWithoutChildContent(): void
+    {
+        self::assertTrue(
+            $this->render([
+                'haystack' => [
+                    'a',
+                    'b',
+                ],
+                'needle'   => 'a',
+            ], null),
+        );
+    }
+
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     private function createViewHelper(?string $children): InArrayViewHelper
     {
         $viewHelper = new InArrayViewHelper();
@@ -118,5 +163,23 @@ class InArrayViewHelperTest extends UnitTestCase
         $viewHelper->initializeArguments();
 
         return $viewHelper;
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
+    private function render(array $arguments, ?string $children = ''): bool|string
+    {
+        $viewHelper = $this->createViewHelper($children);
+        $defaults   = array_map(
+            static fn($definition) => $definition->getDefaultValue(),
+            $viewHelper->prepareArguments(),
+        );
+        $viewHelper->setArguments($arguments + $defaults);
+
+        return $viewHelper->render();
     }
 }

@@ -11,16 +11,13 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\ViewHelpers\Variable;
 
+use ArgumentCountError;
 use InvalidArgumentException;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
+use function array_merge;
 use function is_array;
 
-/**
- * Class ArrayMergeViewHelper
- *
- * @package PSBits\ViewHelpers\ViewHelpers\Variable
- */
 class ArrayMergeViewHelper extends AbstractViewHelper
 {
     public function initializeArguments(): void
@@ -31,6 +28,10 @@ class ArrayMergeViewHelper extends AbstractViewHelper
         $this->registerArgument('overwrite', 'boolean', 'overwrites the variable if already existing', false, false);
     }
 
+    /**
+     * @throws ArgumentCountError
+     * @throws InvalidArgumentException
+     */
     public function render(): void
     {
         $templateVariableContainer = $this->renderingContext->getVariableProvider();
@@ -38,7 +39,7 @@ class ArrayMergeViewHelper extends AbstractViewHelper
         if (!$this->arguments['overwrite'] && $templateVariableContainer->exists($this->arguments['as'])) {
             throw new InvalidArgumentException(
                 __CLASS__ . ': Variable "' . $this->arguments['as'] . '" already exists!',
-                1549520834
+                1549520834,
             );
         }
 

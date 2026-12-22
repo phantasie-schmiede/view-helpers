@@ -13,11 +13,6 @@ namespace PSBits\ViewHelpers\ViewHelpers;
 
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
-/**
- * Class LoopViewHelper
- *
- * @package PSBits\ViewHelpers\ViewHelpers
- */
 class LoopViewHelper extends AbstractViewHelper
 {
     /**
@@ -48,7 +43,7 @@ class LoopViewHelper extends AbstractViewHelper
             [
                 $this->arguments['cycle'],
                 $this->arguments['index'],
-            ]
+            ],
         );
 
         for ($i = 0; $i < $this->arguments['iterations']; $i++) {
@@ -63,7 +58,7 @@ class LoopViewHelper extends AbstractViewHelper
             [
                 $this->arguments['cycle'],
                 $this->arguments['index'],
-            ]
+            ],
         );
 
         return $content;

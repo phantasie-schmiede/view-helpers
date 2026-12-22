@@ -11,36 +11,64 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\Tests\Unit\ViewHelpers\Condition;
 
+use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use PSBits\ViewHelpers\ViewHelpers\Condition\IsArrayViewHelper;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
 
-/**
- * Class IsArrayViewHelperTest
- *
- * @package PSBits\ViewHelpers\Tests\Unit\ViewHelpers\Condition
- */
+use function array_map;
+
 class IsArrayViewHelperTest extends UnitTestCase
 {
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function anArrayYieldsTrue(): void
     {
-        self::assertTrue($this->render(['value' => ['a', 'b']]));
+        self::assertTrue($this->render(['value' => [
+            'a',
+            'b',
+        ]]));
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function anEmptyArrayYieldsTrue(): void
     {
         self::assertTrue($this->render(['value' => []]));
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function aStringYieldsFalse(): void
     {
         self::assertFalse($this->render(['value' => 'array']));
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     #[Test]
     public function nullYieldsFalse(): void
     {
@@ -49,6 +77,9 @@ class IsArrayViewHelperTest extends UnitTestCase
 
     /**
      * @param array<string, mixed> $arguments
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
      */
     private function render(array $arguments): bool
     {
@@ -58,7 +89,7 @@ class IsArrayViewHelperTest extends UnitTestCase
         $viewHelper->initializeArguments();
         $defaults = array_map(
             static fn($definition) => $definition->getDefaultValue(),
-            $viewHelper->prepareArguments()
+            $viewHelper->prepareArguments(),
         );
         $viewHelper->setArguments($arguments + $defaults);
 
