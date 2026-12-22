@@ -11,17 +11,16 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\ViewHelpers\Extension;
 
+use InvalidArgumentException;
 use PSBits\Foundation\Exceptions\ImplementationException;
 use PSBits\Foundation\Service\ExtensionInformationService;
 use PSBits\Foundation\Utility\Configuration\FilePathUtility;
-use TYPO3\CMS\Core\Resource\Exception\InvalidFileException;
+use TYPO3\CMS\Core\SystemResource\Exception\CanNotResolvePublicResourceException;
+use TYPO3\CMS\Core\SystemResource\Exception\CanNotResolveSystemResourceException;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
-/**
- * Class PublicResourceWebPathViewHelper
- *
- * @package PSBits\ViewHelpers\ViewHelpers\Extension
- */
+use function ltrim;
+
 class PublicResourceWebPathViewHelper extends AbstractViewHelper
 {
     public function __construct(
@@ -36,26 +35,28 @@ class PublicResourceWebPathViewHelper extends AbstractViewHelper
             'extensionKey',
             'string',
             'extension key of the extension whose public resource path should be fetched',
-            true
+            true,
         );
         $this->registerArgument(
             'subdirectory',
             'string',
             'optional path which will be added to the public resource path',
             false,
-            ''
+            '',
         );
         $this->registerArgument('withoutLeadingSlash', 'bool', 'remove \'/\' at the beginning', false, false);
     }
 
     /**
+     * @throws CanNotResolvePublicResourceException
+     * @throws CanNotResolveSystemResourceException
      * @throws ImplementationException
-     * @throws InvalidFileException
+     * @throws InvalidArgumentException
      */
     public function render(): string
     {
         $extensionInformation = $this->extensionInformationService->getExtensionInformation(
-            $this->arguments['extensionKey']
+            $this->arguments['extensionKey'],
         );
         $path = FilePathUtility::getPublicResourceWebPath($extensionInformation, $this->arguments['subdirectory']);
 

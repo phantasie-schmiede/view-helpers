@@ -14,12 +14,8 @@ namespace PSBits\ViewHelpers\ViewHelpers;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
 
 /**
- * Class TagViewHelper
- *
  * Simple view helper to render a tag with the given name. This allows to set dynamic attributes in standard HTML tags
  * that are not represented by a ViewHelper without using ugly inline constructs.
- *
- * @package PSBits\ViewHelpers\ViewHelpers
  */
 class TagViewHelper extends AbstractTagBasedViewHelper
 {

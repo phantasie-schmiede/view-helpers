@@ -14,8 +14,6 @@ namespace PSBits\ViewHelpers\ViewHelpers;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
- * Class FallbackViewHelper
- *
  * This ViewHelper allows you to define an ordered list of values from which the first non-empty element will be
  * returned. This will allow the replacement of such constructs:
  * <f:if condition="{settings.option1}">
@@ -29,11 +27,15 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  *
  * The existing OrViewHelper from the fluid package is restricted to one fallback value and does check for NULL only! An
  * empty string will not trigger the alternative value.
- *
- * @package PSBits\ViewHelpers\ViewHelpers
  */
 class FallbackViewHelper extends AbstractViewHelper
 {
+    public function initializeArguments(): void
+    {
+        parent::initializeArguments();
+        $this->registerArgument('values', 'array', 'First non-empty value will be returned.', true);
+    }
+
     public function render(): mixed
     {
         /** @var array<string, mixed> $values */
@@ -46,11 +48,5 @@ class FallbackViewHelper extends AbstractViewHelper
         }
 
         return null;
-    }
-
-    public function initializeArguments(): void
-    {
-        parent::initializeArguments();
-        $this->registerArgument('values', 'array', 'First non-empty value will be returned.', true);
     }
 }

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\ViewHelpers\Content;
 
+use InvalidArgumentException;
 use RuntimeException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
@@ -18,14 +19,14 @@ use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
 use TYPO3\CMS\Extbase\Persistence\QueryResultInterface;
 use TYPO3\CMS\Fluid\ViewHelpers\CObjectViewHelper;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
+use TYPO3Fluid\Fluid\Core\ViewHelper\Exception;
 
+use function implode;
 use function is_array;
 use function is_int;
 use function is_string;
 
 /**
- * Class RenderViewHelper
- *
  * This ViewHelper renders records from tt_content. There are multiple ways of providing the UIDs.
  * Example 1:
  * <psb:content.render contentElements="{variable}" />
@@ -43,16 +44,28 @@ use function is_string;
  * - instance of an AbstractEntity (domain model object)
  * - ObjectStorage (containing AbstractEntity instances)
  * - QueryResult (containing AbstractEntity instances)
- *
- * @package PSBits\ViewHelpers\ViewHelpers\Content
  */
 class RenderViewHelper extends AbstractViewHelper
 {
     protected $escapeChildren = false;
     protected $escapeOutput   = false;
 
+    public function initializeArguments(): void
+    {
+        parent::initializeArguments();
+        $this->registerArgument(
+            'contentElements',
+            'mixed',
+            'A list of content elements. May be AbstractEntity, ObjectStorage, QueryResult, array, integer or comma separated list.',
+        );
+    }
+
     /**
      * Returns the rendered HTML (unescaped, no format-ViewHelper needed).
+     *
+     * @throws Exception // t3:13
+     * @throws InvalidArgumentException
+     * @throws RuntimeException
      */
     public function render(): string
     {
@@ -84,6 +97,7 @@ class RenderViewHelper extends AbstractViewHelper
      * Collects the uids of the given content elements.
      *
      * @return list<int>
+     * @throws RuntimeException
      */
     protected function collectUids(mixed $contentElements): array
     {
@@ -100,7 +114,7 @@ class RenderViewHelper extends AbstractViewHelper
                     if (!$contentElement instanceof AbstractEntity) {
                         throw new RuntimeException(
                             __CLASS__ . ': ObjectStorage has to contain only domain models that extend AbstractEntity!',
-                            1651223157
+                            1651223157,
                         );
                     }
 
@@ -117,7 +131,7 @@ class RenderViewHelper extends AbstractViewHelper
                     } else {
                         throw new RuntimeException(
                             __CLASS__ . ': Array has to contain only domain models that extend AbstractEntity or integer values!',
-                            1651223524
+                            1651223524,
                         );
                     }
                 }
@@ -132,15 +146,5 @@ class RenderViewHelper extends AbstractViewHelper
         }
 
         return $uidList;
-    }
-
-    public function initializeArguments(): void
-    {
-        parent::initializeArguments();
-        $this->registerArgument(
-            'contentElements',
-            'mixed',
-            'A list of content elements. May be AbstractEntity, ObjectStorage, QueryResult, array, integer or comma separated list.'
-        );
     }
 }

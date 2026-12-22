@@ -11,21 +11,19 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\ViewHelpers\Variable;
 
+use DivisionByZeroError;
+use Error;
 use InvalidArgumentException;
 use JsonException;
 use PSBits\Foundation\Utility\StringUtility;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use ReflectionException;
+use RuntimeException;
+use TYPO3\CMS\Extbase\Configuration\Exception\NoServerRequestGivenException;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 use function is_string;
 
-/**
- * Class MathViewHelper
- *
- * @package PSBits\ViewHelpers\ViewHelpers\Variable
- */
 class MathViewHelper extends AbstractViewHelper
 {
     public function initializeArguments(): void
@@ -38,9 +36,13 @@ class MathViewHelper extends AbstractViewHelper
 
     /**
      * @throws ContainerExceptionInterface
+     * @throws DivisionByZeroError
+     * @throws Error
+     * @throws InvalidArgumentException
      * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws NoServerRequestGivenException // t3:14
      * @throws ReflectionException
+     * @throws RuntimeException
      */
     public function render(): float|int|string
     {

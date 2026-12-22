@@ -12,13 +12,13 @@ declare(strict_types=1);
 namespace PSBits\ViewHelpers\Tests\Functional\ViewHelpers\Content;
 
 use PHPUnit\Framework\Attributes\Test;
+use PSBits\Qa\Testing\Support\SiteBasedTestTrait;
 use PSBits\ViewHelpers\Tests\Functional\Fixtures\Domain\TestContent;
 use PSBits\ViewHelpers\Tests\Functional\Fixtures\Domain\TestDomainObject;
 use PSBits\ViewHelpers\ViewHelpers\Content\RenderViewHelper;
 use Psr\Http\Message\ServerRequestInterface;
 use ReflectionProperty;
 use RuntimeException;
-use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -36,20 +36,19 @@ use TYPO3\CMS\Frontend\Page\PageInformation;
 use TYPO3\CMS\Frontend\Page\PageParts;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
+use function class_exists;
 use function file_get_contents;
-use function file_put_contents;
+use function method_exists;
 
 /**
- * Class RenderViewHelperTest
- *
  * Renders tt_content records through the real CObject stack: the TypoScript
  * setup of the extension itself, the RECORDS CObject, the database and the
  * content rendering all run for real.
- *
- * @package PSBits\ViewHelpers\Tests\Functional\ViewHelpers\Content
  */
 class RenderViewHelperTest extends FunctionalTestCase
 {
+    use SiteBasedTestTrait;
+
     public const int ROOT_PAGE_ID = 1;
 
     /**
@@ -71,18 +70,9 @@ TYPOSCRIPT;
     protected function setUp(): void
     {
         parent::setUp();
-        $this->writeSiteConfiguration();
+        $this->writeSiteConfiguration('view-helpers-test', $this->buildSiteConfiguration(1, '/'));
         $this->importCSVDataSet(__DIR__ . '/../../Fixtures/pages.csv');
         $this->importCSVDataSet(__DIR__ . '/../../Fixtures/tt_content.csv');
-    }
-
-    #[Test]
-    public function aSingleIntegerUidRendersTheRecord(): void
-    {
-        $rendered = $this->render(1);
-
-        self::assertStringContainsString('First body', $rendered);
-        self::assertStringNotContainsString('Second body', $rendered);
     }
 
     #[Test]
@@ -95,12 +85,15 @@ TYPOSCRIPT;
     }
 
     #[Test]
-    public function anArrayOfUidsRendersTheRecords(): void
+    public function aForeignArrayEntryRaisesAnException(): void
     {
-        $rendered = $this->render([1, 2]);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1651223524);
 
-        self::assertStringContainsString('First body', $rendered);
-        self::assertStringContainsString('Second body', $rendered);
+        $this->render([
+            1,
+            'not-a-uid',
+        ]);
     }
 
     #[Test]
@@ -110,6 +103,30 @@ TYPOSCRIPT;
 
         self::assertStringContainsString('First body', $rendered);
         self::assertStringNotContainsString('Second body', $rendered);
+    }
+
+    #[Test]
+    public function anArrayMayMixEntitiesAndUids(): void
+    {
+        $rendered = $this->render([
+            $this->entityWithUid(2),
+            1,
+        ]);
+
+        self::assertStringContainsString('First body', $rendered);
+        self::assertStringContainsString('Second body', $rendered);
+    }
+
+    #[Test]
+    public function anArrayOfUidsRendersTheRecords(): void
+    {
+        $rendered = $this->render([
+            1,
+            2,
+        ]);
+
+        self::assertStringContainsString('First body', $rendered);
+        self::assertStringContainsString('Second body', $rendered);
     }
 
     #[Test]
@@ -123,6 +140,18 @@ TYPOSCRIPT;
 
         self::assertStringContainsString('First body', $rendered);
         self::assertStringContainsString('Second body', $rendered);
+    }
+
+    #[Test]
+    public function aNonEntityInAnObjectStorageRaisesAnException(): void
+    {
+        $storage = new ObjectStorage();
+        $storage->attach(new TestDomainObject());
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1651223157);
+
+        $this->render($storage);
     }
 
     #[Test]
@@ -155,36 +184,75 @@ TYPOSCRIPT;
     }
 
     #[Test]
-    public function anArrayMayMixEntitiesAndUids(): void
+    public function aSingleIntegerUidRendersTheRecord(): void
     {
-        $rendered = $this->render([
-            $this->entityWithUid(2),
-            1,
-        ]);
+        $rendered = $this->render(1);
 
         self::assertStringContainsString('First body', $rendered);
-        self::assertStringContainsString('Second body', $rendered);
+        self::assertStringNotContainsString('Second body', $rendered);
     }
 
-    #[Test]
-    public function aNonEntityInAnObjectStorageRaisesAnException(): void
+    private function buildFrontendTypoScript(): FrontendTypoScript
     {
-        $storage = new ObjectStorage();
-        $storage->attach(new TestDomainObject());
+        $typoScriptStringFactory = GeneralUtility::makeInstance(TypoScriptStringFactory::class);
+        $extensionTypoScript     = (string)file_get_contents(
+            __DIR__ . '/../../../../Configuration/TypoScript/setup.typoscript',
+        );
+        $rootNode = $typoScriptStringFactory->parseFromString(
+            $extensionTypoScript . "\n\n" . self::TEST_LEVEL_TYPOSCRIPT,
+            new AstBuilder(new NoopEventDispatcher()),
+        );
+        $setupArray = $rootNode->toArray();
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionCode(1651223157);
+        $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $frontendTypoScript->setSetupArray($setupArray);
+        $frontendTypoScript->setConfigArray($setupArray['config.'] ?? []);
 
-        $this->render($storage);
+        return $frontendTypoScript;
     }
 
-    #[Test]
-    public function aForeignArrayEntryRaisesAnException(): void
+    private function buildRequest(): ServerRequest
     {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionCode(1651223524);
+        $request = new ServerRequest(
+            'http://example.com/',
+            'GET',
+            null,
+            [],
+            [
+                'HTTP_HOST'   => 'example.com',
+                'REQUEST_URI' => '/',
+            ],
+        );
+        $pageInformation = new PageInformation();
+        $pageInformation->setId(self::ROOT_PAGE_ID);
 
-        $this->render([1, 'not-a-uid']);
+        $request = $request
+            ->withQueryParams(['id' => self::ROOT_PAGE_ID])
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('frontend.page.information', $pageInformation)
+            ->withAttribute('frontend.typoscript', $this->buildFrontendTypoScript());
+
+        /*
+         * v14 tracks the page's last changed timestamp in a PageParts request attribute;
+         * ContentObjectRenderer::lastChanged() requires it there.
+         */
+        if (class_exists(PageParts::class)) {
+            $request = $request->withAttribute('frontend.page.parts', new PageParts());
+        }
+
+        $site = GeneralUtility::makeInstance(SiteFinder::class)->getSiteByRootPageId(self::ROOT_PAGE_ID);
+
+        return $request
+            ->withAttribute('site', $site)
+            ->withAttribute('language', $site->getDefaultLanguage());
+    }
+
+    private function entityWithUid(int $uid): TestContent
+    {
+        $entity = new TestContent();
+        $entity->_setProperty('uid', $uid);
+
+        return $entity;
     }
 
     private function render(mixed $contentElements): string
@@ -211,76 +279,5 @@ TYPOSCRIPT;
         ]);
 
         return $viewHelper->render();
-    }
-
-    private function buildRequest(): ServerRequest
-    {
-        $request = new ServerRequest(
-            'http://example.com/',
-            'GET',
-            null,
-            [],
-            [
-                'HTTP_HOST'   => 'example.com',
-                'REQUEST_URI' => '/',
-            ]
-        );
-        $pageInformation = new PageInformation();
-        $pageInformation->setId(self::ROOT_PAGE_ID);
-
-        $request = $request
-            ->withQueryParams(['id' => self::ROOT_PAGE_ID])
-            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
-            ->withAttribute('frontend.page.information', $pageInformation)
-            ->withAttribute('frontend.typoscript', $this->buildFrontendTypoScript());
-
-        /*
-         * v14 tracks the page's last changed timestamp in a PageParts request attribute;
-         * ContentObjectRenderer::lastChanged() requires it there.
-         */
-        if (class_exists(PageParts::class)) {
-            $request = $request->withAttribute('frontend.page.parts', new PageParts());
-        }
-
-        $site = GeneralUtility::makeInstance(SiteFinder::class)->getSiteByRootPageId(self::ROOT_PAGE_ID);
-
-        return $request
-            ->withAttribute('site', $site)
-            ->withAttribute('language', $site->getDefaultLanguage());
-    }
-
-    private function writeSiteConfiguration(): void
-    {
-        $path = Environment::getConfigPath() . '/sites/view-helpers-test';
-        GeneralUtility::rmdir($path, true);
-        GeneralUtility::mkdir_deep($path);
-        file_put_contents($path . '/config.yaml', "rootPageId: 1\nbase: '/'\n");
-    }
-
-    private function buildFrontendTypoScript(): FrontendTypoScript
-    {
-        $typoScriptStringFactory = GeneralUtility::makeInstance(TypoScriptStringFactory::class);
-        $extensionTypoScript     = (string)file_get_contents(
-            __DIR__ . '/../../../../Configuration/TypoScript/setup.typoscript'
-        );
-        $rootNode = $typoScriptStringFactory->parseFromString(
-            $extensionTypoScript . "\n\n" . self::TEST_LEVEL_TYPOSCRIPT,
-            new AstBuilder(new NoopEventDispatcher())
-        );
-        $setupArray = $rootNode->toArray();
-
-        $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
-        $frontendTypoScript->setSetupArray($setupArray);
-        $frontendTypoScript->setConfigArray($setupArray['config.'] ?? []);
-
-        return $frontendTypoScript;
-    }
-
-    private function entityWithUid(int $uid): TestContent
-    {
-        $entity = new TestContent();
-        $entity->_setProperty('uid', $uid);
-
-        return $entity;
     }
 }

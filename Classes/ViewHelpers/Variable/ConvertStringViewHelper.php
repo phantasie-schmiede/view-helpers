@@ -11,17 +11,16 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\ViewHelpers\Variable;
 
+use Error;
+use InvalidArgumentException;
 use JsonException;
 use PSBits\Foundation\Utility\StringUtility;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
+use ReflectionException;
+use RuntimeException;
+use TYPO3\CMS\Extbase\Configuration\Exception\NoServerRequestGivenException;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
-/**
- * Class ConvertStringViewHelper
- *
- * @package PSBits\ViewHelpers\ViewHelpers
- */
 class ConvertStringViewHelper extends AbstractViewHelper
 {
     public function initializeArguments(): void
@@ -32,8 +31,12 @@ class ConvertStringViewHelper extends AbstractViewHelper
 
     /**
      * @throws ContainerExceptionInterface
+     * @throws Error
+     * @throws InvalidArgumentException
      * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws NoServerRequestGivenException // t3:14
+     * @throws ReflectionException
+     * @throws RuntimeException
      */
     public function render(): mixed
     {

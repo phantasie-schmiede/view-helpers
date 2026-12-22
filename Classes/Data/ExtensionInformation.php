@@ -13,11 +13,6 @@ namespace PSBits\ViewHelpers\Data;
 
 use PSBits\Foundation\Data\AbstractExtensionInformation;
 
-/**
- * Class ExtensionInformation
- *
- * @package PSBits\ViewHelpers\Data
- */
 class ExtensionInformation extends AbstractExtensionInformation
 {
 }

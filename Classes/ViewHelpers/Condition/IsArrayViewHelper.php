@@ -15,11 +15,6 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 use function is_array;
 
-/**
- * Class IsArrayViewHelper
- *
- * @package PSBits\ViewHelpers\ViewHelpers\Condition
- */
 class IsArrayViewHelper extends AbstractViewHelper
 {
     public function initializeArguments(): void

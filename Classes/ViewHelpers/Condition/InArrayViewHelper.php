@@ -15,12 +15,8 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 use function in_array;
 use function is_string;
+use function trim;
 
-/**
- * Class InArrayViewHelper
- *
- * @package PSBits\ViewHelpers\ViewHelpers
- */
 class InArrayViewHelper extends AbstractViewHelper
 {
     public function initializeArguments(): void

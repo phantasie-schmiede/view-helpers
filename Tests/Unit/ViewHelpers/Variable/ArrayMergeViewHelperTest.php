@@ -11,74 +11,26 @@ declare(strict_types=1);
 
 namespace PSBits\ViewHelpers\Tests\Unit\ViewHelpers\Variable;
 
+use ArgumentCountError;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\ExpectationFailedException;
 use PSBits\ViewHelpers\ViewHelpers\Variable\ArrayMergeViewHelper;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContext;
 use TYPO3Fluid\Fluid\Core\Variables\StandardVariableProvider;
 
-/**
- * Class ArrayMergeViewHelperTest
- *
- * @package PSBits\ViewHelpers\Tests\Unit\ViewHelpers\Variable
- */
+use function array_map;
+
 class ArrayMergeViewHelperTest extends UnitTestCase
 {
     private StandardVariableProvider $provider;
 
-    #[Test]
-    public function theArraysAreMergedIntoTheGivenVariable(): void
-    {
-        $viewHelper = $this->createViewHelper();
-        $this->setArguments($viewHelper, [
-            'arrays' => [
-                ['a' => 1],
-                ['b' => 2],
-            ],
-            'as'     => 'merged',
-        ]);
-
-        $viewHelper->render();
-
-        self::assertSame(['a' => 1, 'b' => 2], $this->provider->get('merged'));
-    }
-
-    #[Test]
-    public function laterArraysOverwriteMatchingKeys(): void
-    {
-        $viewHelper = $this->createViewHelper();
-        $this->setArguments($viewHelper, [
-            'arrays' => [
-                ['a' => 1],
-                ['a' => 2],
-            ],
-            'as'     => 'merged',
-        ]);
-
-        $viewHelper->render();
-
-        self::assertSame(['a' => 2], $this->provider->get('merged'));
-    }
-
-    #[Test]
-    public function nonArrayEntriesAreCoercedToEmptyArrays(): void
-    {
-        $viewHelper = $this->createViewHelper();
-        $this->setArguments($viewHelper, [
-            'arrays' => [
-                'not-an-array',
-                ['a' => 1],
-                null,
-            ],
-            'as'     => 'merged',
-        ]);
-
-        $viewHelper->render();
-
-        self::assertSame(['a' => 1], $this->provider->get('merged'));
-    }
-
+    /**
+     * @throws ArgumentCountError
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     */
     #[Test]
     public function anExistingVariableIsReplacedWhenOverwritingIsAllowed(): void
     {
@@ -97,6 +49,10 @@ class ArrayMergeViewHelperTest extends UnitTestCase
         self::assertSame(['a' => 1], $this->provider->get('merged'));
     }
 
+    /**
+     * @throws ArgumentCountError
+     * @throws InvalidArgumentException
+     */
     #[Test]
     public function anExistingVariableRaisesAnExceptionWithoutOverwrite(): void
     {
@@ -116,15 +72,73 @@ class ArrayMergeViewHelperTest extends UnitTestCase
     }
 
     /**
-     * @param array<string, mixed> $arguments
+     * @throws ArgumentCountError
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
      */
-    private function setArguments(ArrayMergeViewHelper $viewHelper, array $arguments): void
+    #[Test]
+    public function laterArraysOverwriteMatchingKeys(): void
     {
-        $defaults = array_map(
-            static fn($definition) => $definition->getDefaultValue(),
-            $viewHelper->prepareArguments()
-        );
-        $viewHelper->setArguments($arguments + $defaults);
+        $viewHelper = $this->createViewHelper();
+        $this->setArguments($viewHelper, [
+            'arrays' => [
+                ['a' => 1],
+                ['a' => 2],
+            ],
+            'as'     => 'merged',
+        ]);
+
+        $viewHelper->render();
+
+        self::assertSame(['a' => 2], $this->provider->get('merged'));
+    }
+
+    /**
+     * @throws ArgumentCountError
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     */
+    #[Test]
+    public function nonArrayEntriesAreCoercedToEmptyArrays(): void
+    {
+        $viewHelper = $this->createViewHelper();
+        $this->setArguments($viewHelper, [
+            'arrays' => [
+                'not-an-array',
+                ['a' => 1],
+                null,
+            ],
+            'as'     => 'merged',
+        ]);
+
+        $viewHelper->render();
+
+        self::assertSame(['a' => 1], $this->provider->get('merged'));
+    }
+
+    /**
+     * @throws ArgumentCountError
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     */
+    #[Test]
+    public function theArraysAreMergedIntoTheGivenVariable(): void
+    {
+        $viewHelper = $this->createViewHelper();
+        $this->setArguments($viewHelper, [
+            'arrays' => [
+                ['a' => 1],
+                ['b' => 2],
+            ],
+            'as'     => 'merged',
+        ]);
+
+        $viewHelper->render();
+
+        self::assertSame([
+            'a' => 1,
+            'b' => 2,
+        ], $this->provider->get('merged'));
     }
 
     private function createViewHelper(): ArrayMergeViewHelper
@@ -139,5 +153,17 @@ class ArrayMergeViewHelperTest extends UnitTestCase
         $viewHelper->initializeArguments();
 
         return $viewHelper;
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     */
+    private function setArguments(ArrayMergeViewHelper $viewHelper, array $arguments): void
+    {
+        $defaults = array_map(
+            static fn($definition) => $definition->getDefaultValue(),
+            $viewHelper->prepareArguments(),
+        );
+        $viewHelper->setArguments($arguments + $defaults);
     }
 }
